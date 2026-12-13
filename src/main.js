@@ -1129,36 +1129,35 @@ async function init() {
             o.id !== ai.id &&
             o.lane === 'rfid' &&
             o.state === 'passing' &&
-            o.z * dir <= 1.0
+            o.z * dir <= 1.2
         );
         if (
           ai.state === 'approaching' &&
-          distToGate <= 2.3 &&
-          distToGate >= 0.8 &&
-          !gateBusy &&
-          barrierRfid.openRatio < 0.2
+          distToGate <= 2.6 &&
+          distToGate >= 0.1 &&
+          !gateBusy
         ) {
           ai.state = 'scanning';
           ai.scanTimer = 0;
           kioskRfid.setScreenState('scanning');
-          rfidScreenCooldown = 0.95;
+          rfidScreenCooldown = 0.85;
         }
         if (ai.state === 'scanning') {
           desiredSpeed = 0;
           ai.scanTimer += dt;
-          if (ai.scanTimer >= 0.95) {
+          if (ai.scanTimer >= 0.85) {
             ai.state = 'passing';
             ai.rfidTriggered = true;
             effects.spawnRFIDWave(kioskRfid.root.position);
             kioskRfid.setScreenState('rfid_success');
-            rfidScreenCooldown = 0.8;
+            rfidScreenCooldown = 0.7;
           }
         }
-        if (distToGate <= 1.3 && distToGate > 0.2 && (barrierRfid.openRatio < 0.72 || ai.state !== 'passing')) {
+        if (distToGate <= 1.4 && distToGate > 0.1 && (barrierRfid.openRatio < 0.72 || ai.state !== 'passing')) {
           desiredSpeed = 0;
         }
       } else {
-        if (ai.state === 'approaching' && distToGate <= 2.3 && distToGate >= 0.8) {
+        if (ai.state === 'approaching' && distToGate <= 2.6 && distToGate >= 0.1) {
           ai.state = 'scanning';
           ai.scanTimer = 0;
         }
