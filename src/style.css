@@ -416,6 +416,36 @@ body,
   font-weight: 700;
 }
 
+.speed-pills {
+  display: inline-flex;
+  gap: 3px;
+  background: rgba(15, 23, 42, 0.7);
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.speed-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.speed-btn:hover {
+  color: var(--text-main);
+}
+
+.speed-btn.active {
+  background: var(--blue);
+  color: #fff;
+}
+
 .cmp-cols {
   display: grid;
   grid-template-columns: 1fr 1fr;

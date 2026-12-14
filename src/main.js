@@ -125,6 +125,7 @@ const state = {
   toastTimer: 0,
 
   // Mode 3 Comparison metrics
+  simSpeed: 1,
   cmpElapsed: 0,
   cmpRfidPassed: 0,
   cmpPaperPassed: 0,
@@ -576,6 +577,13 @@ async function init() {
     soundFX.unlock();
     if (state.mode === 'compare') startComparisonRun(false);
     else if (state.mode === 'compare_exit') startComparisonRun(true);
+  });
+  document.querySelectorAll('.speed-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      soundFX.unlock();
+      state.simSpeed = Number(btn.dataset.speed) || 1;
+      document.querySelectorAll('.speed-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    });
   });
   dom.btnCamera.addEventListener('click', () => {
     soundFX.unlock();
@@ -1367,10 +1375,21 @@ async function init() {
     lastTime = now;
     const elapsed = now * 0.001;
 
+    const isCmp = state.mode === 'compare' || state.mode === 'compare_exit';
+    if (isCmp) {
+      const totalSimDt = dt * state.simSpeed;
+      const steps = Math.max(1, Math.ceil(totalSimDt / 0.035));
+      const subDt = totalSimDt / steps;
+      for (let s = 0; s < steps; s++) {
+        updateComparisonAI(subDt);
+        updateBarriers(subDt);
+      }
+    } else {
+      updatePlayer(dt, elapsed);
+      updateBarriers(dt);
+    }
+
     skyDome.update(elapsed);
-    updatePlayer(dt, elapsed);
-    updateComparisonAI(dt);
-    updateBarriers(dt);
     effects.update(dt, elapsed);
     updateCamera(dt);
     updateHUD(dt);
