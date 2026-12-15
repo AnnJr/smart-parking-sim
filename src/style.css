@@ -38,6 +38,26 @@ body,
   cursor: grabbing;
 }
 
+#draw-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+#draw-canvas.active {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.action-btn.draw-active {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45);
+}
+
 .hud-panel {
   position: absolute;
   background: var(--bg-glass);

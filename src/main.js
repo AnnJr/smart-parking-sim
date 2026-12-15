@@ -70,6 +70,9 @@ const dom = {
   btnReset: document.getElementById('btn-reset'),
   btnSound: document.getElementById('btn-sound'),
   soundLabel: document.getElementById('sound-label'),
+  btnDraw: document.getElementById('btn-draw'),
+  drawLabel: document.getElementById('draw-label'),
+  drawCanvas: document.getElementById('draw-canvas'),
   statSpeed: document.getElementById('stat-speed'),
   statCard: document.getElementById('stat-card'),
   statAvgTime: document.getElementById('stat-avg-time'),
@@ -602,6 +605,70 @@ async function init() {
   });
 
   // ======================================================
+  // PEN / SCREEN ANNOTATION TOOL (RED STROKES + DELETE)
+  // ======================================================
+  const drawCtx = dom.drawCanvas.getContext('2d');
+  const strokes = [];
+  let currentStroke = null;
+  let drawMode = false;
+
+  function resizeDrawCanvas() {
+    dom.drawCanvas.width = window.innerWidth;
+    dom.drawCanvas.height = window.innerHeight;
+    redrawStrokes();
+  }
+
+  function redrawStrokes() {
+    drawCtx.clearRect(0, 0, dom.drawCanvas.width, dom.drawCanvas.height);
+    drawCtx.strokeStyle = '#ef4444';
+    drawCtx.lineWidth = 4;
+    drawCtx.lineCap = 'round';
+    drawCtx.lineJoin = 'round';
+    for (const stroke of strokes) {
+      if (stroke.length === 0) continue;
+      drawCtx.beginPath();
+      drawCtx.moveTo(stroke[0].x, stroke[0].y);
+      if (stroke.length === 1) {
+        drawCtx.lineTo(stroke[0].x + 0.1, stroke[0].y + 0.1);
+      } else {
+        for (let i = 1; i < stroke.length; i++) {
+          drawCtx.lineTo(stroke[i].x, stroke[i].y);
+        }
+      }
+      drawCtx.stroke();
+    }
+  }
+
+  resizeDrawCanvas();
+
+  dom.btnDraw.addEventListener('click', () => {
+    drawMode = !drawMode;
+    dom.drawCanvas.classList.toggle('active', drawMode);
+    dom.btnDraw.classList.toggle('draw-active', drawMode);
+    dom.drawLabel.textContent = drawMode ? 'Đang bật' : 'Tắt';
+    if (drawMode) {
+      showToast('✏️', 'Đã bật bút vẽ đỏ! Giữ chuột để vẽ • Nhấn Delete để xóa nét', 'warn', 2.4);
+    }
+  });
+
+  dom.drawCanvas.addEventListener('pointerdown', (e) => {
+    if (!drawMode || e.button !== 0) return;
+    currentStroke = [{ x: e.clientX, y: e.clientY }];
+    strokes.push(currentStroke);
+    redrawStrokes();
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!currentStroke) return;
+    currentStroke.push({ x: e.clientX, y: e.clientY });
+    redrawStrokes();
+  });
+
+  window.addEventListener('pointerup', () => {
+    currentStroke = null;
+  });
+
+  // ======================================================
   // SWIPE ANIMATION (MODE 1)
   // ======================================================
   function startSwipeAnimation(gateType) {
@@ -628,6 +695,12 @@ async function init() {
     const code = e.code;
     keys[code] = true;
 
+    if (code === 'Delete' && !e.repeat) {
+      if (strokes.length > 0) {
+        strokes.pop();
+        redrawStrokes();
+      }
+    }
     if (code === 'KeyC' && !e.repeat) toggleCamera();
     if (code === 'KeyR' && !e.repeat) {
       if (state.mode === 'compare') startComparisonRun(false);
@@ -706,6 +779,7 @@ async function init() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    resizeDrawCanvas();
   });
 
   applyMode('smart');

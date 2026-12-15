@@ -8,6 +8,7 @@
   <body>
     <div id="app">
       <canvas id="sim-canvas"></canvas>
+      <canvas id="draw-canvas"></canvas>
 
       <!-- Top-Left: Mode Switch & Controls -->
       <div class="hud-panel hud-top-left">
@@ -42,6 +43,9 @@
           </button>
           <button id="btn-sound" class="action-btn" title="Bật/tắt âm thanh">
             🔊 Âm thanh: <strong id="sound-label">Bật</strong>
+          </button>
+          <button id="btn-draw" class="action-btn" title="Bật/tắt bút vẽ đỏ (Delete để xóa nét)">
+            ✏️ Bút vẽ: <strong id="draw-label">Tắt</strong>
           </button>
         </div>
       </div>
@@ -145,6 +149,7 @@
           <span class="key-chip"><kbd>E</kbd> Quét thẻ</span>
           <span class="key-chip"><kbd>C</kbd> Đổi Camera</span>
           <span class="key-chip"><kbd>Chuột</kbd> Xoay góc nhìn</span>
+          <span class="key-chip"><kbd>Delete</kbd> Xóa nét vẽ</span>
         </div>
       </div>
 
