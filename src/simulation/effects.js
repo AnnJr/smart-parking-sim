@@ -18,25 +18,43 @@ export class EffectsManager {
     this.rfidZonePlane.position.set(-1.95, 0.018, 3.25);
     this.scene.add(this.rfidZonePlane);
 
-    // 2. GLSL Shader Parking Bay Target inside Garage (for Phase 2: Park the scooter!)
-    const bayGeo = new THREE.PlaneGeometry(2.6, 3.4);
+    // 2. GLSL Shader Parking Bay Targets distributed across both left & right parking rows
+    const bayGeo = new THREE.PlaneGeometry(3.8, 2.0);
     this.parkingBayMat = createSensorFieldMaterial(0x06b6d4, 1.3);
-    this.parkingBayPlane = new THREE.Mesh(bayGeo, this.parkingBayMat);
-    this.parkingBayPlane.rotation.x = -Math.PI / 2;
-    this.parkingBayPlane.position.set(-4.8, 0.02, -14.0);
-    this.scene.add(this.parkingBayPlane);
+    this.parkingBayGroup = new THREE.Group();
+    this.parkingBeacons = [];
 
-    // Floating marker beacon above parking bay
-    const beaconGeo = new THREE.OctahedronGeometry(0.32, 0);
+    const spotCoords = [
+      { x: -5.8, z: -12.8 },
+      { x: -5.8, z: -17.2 },
+      { x: -5.8, z: -21.6 },
+      { x: 5.8, z: -12.8 },
+      { x: 5.8, z: -17.2 },
+      { x: 5.8, z: -21.6 },
+    ];
+    this.parkingSpots = spotCoords;
+
+    const beaconGeo = new THREE.OctahedronGeometry(0.26, 0);
     const beaconMat = new THREE.MeshStandardMaterial({
       color: 0x22d3ee,
       emissive: 0x06b6d4,
       emissiveIntensity: 1.4,
       roughness: 0.2,
     });
-    this.parkingBeacon = new THREE.Mesh(beaconGeo, beaconMat);
-    this.parkingBeacon.position.set(-4.8, 1.8, -14.0);
-    this.scene.add(this.parkingBeacon);
+
+    spotCoords.forEach((sp, idx) => {
+      const plane = new THREE.Mesh(bayGeo, this.parkingBayMat);
+      plane.rotation.x = -Math.PI / 2;
+      plane.position.set(sp.x, 0.02, sp.z);
+      this.parkingBayGroup.add(plane);
+
+      const beacon = new THREE.Mesh(beaconGeo, beaconMat);
+      beacon.position.set(sp.x, 1.75, sp.z);
+      beacon.userData.phase = idx * 0.7;
+      this.parkingBayGroup.add(beacon);
+      this.parkingBeacons.push(beacon);
+    });
+    this.scene.add(this.parkingBayGroup);
 
     // 3. GLSL Shader Exit Gate Beacon / Zone (Lane 3 EXIT: X=+6.25, Z=-1.6)
     const exitZoneGeo = new THREE.PlaneGeometry(2.6, 2.4);
@@ -139,10 +157,9 @@ export class EffectsManager {
     this.closureLane2.visible = mode === 'smart';
   }
 
-  setStage(stage /* 'enter' | 'park' | 'exit' */) {
+  setStage(stage /* 'enter' | 'park' | 'exit' | 'compare' */) {
     const showPark = stage === 'park' || stage === 'enter';
-    this.parkingBayPlane.visible = showPark;
-    this.parkingBeacon.visible = showPark;
+    this.parkingBayGroup.visible = showPark;
     this.exitZonePlane.visible = stage === 'exit';
   }
 
@@ -151,9 +168,11 @@ export class EffectsManager {
     this.parkingBayMat.uniforms.uTime.value = timeSec;
     this.exitZoneMat.uniforms.uTime.value = timeSec;
 
-    if (this.parkingBeacon.visible) {
-      this.parkingBeacon.rotation.y = timeSec * 1.8;
-      this.parkingBeacon.position.y = 1.85 + Math.sin(timeSec * 3.0) * 0.2;
+    if (this.parkingBayGroup.visible) {
+      for (const b of this.parkingBeacons) {
+        b.rotation.y = timeSec * 1.8 + b.userData.phase;
+        b.position.y = 1.75 + Math.sin(timeSec * 3.0 + b.userData.phase) * 0.18;
+      }
     }
 
     for (let i = this.waves.length - 1; i >= 0; i--) {

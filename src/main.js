@@ -104,7 +104,6 @@ const LANE_QR_X = 1.95;
 const LANE_EXIT_X = 6.25;
 const BARRIER_Z = 0.0;
 const WHEEL_RADIUS = 0.21;
-const PARK_TARGET = new THREE.Vector2(-4.8, -14.0);
 const COMPARE_PER_LANE = 10;
 const PAPER_WAIT_SEC = 4.0;
 
@@ -979,8 +978,10 @@ async function init() {
     }
 
     if (player.stage === 'park') {
-      const distPark = Math.hypot(player.pos.x - PARK_TARGET.x, player.pos.z - PARK_TARGET.y);
-      if (distPark < 1.9 && Math.abs(player.speed) < 3.5) {
+      const inAnySpot = effects.parkingSpots.some(
+        (sp) => Math.abs(player.pos.x - sp.x) < 1.9 && Math.abs(player.pos.z - sp.z) < 1.1
+      );
+      if (inAnySpot && Math.abs(player.speed) < 3.5) {
         player.stage = 'exit';
         player.stationEnterTime = null;
         player.stationRecorded = false;
