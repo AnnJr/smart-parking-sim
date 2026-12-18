@@ -71,6 +71,7 @@ const dom = {
   btnSound: document.getElementById('btn-sound'),
   soundLabel: document.getElementById('sound-label'),
   btnDraw: document.getElementById('btn-draw'),
+  btnClearDraw: document.getElementById('btn-clear-draw'),
   drawLabel: document.getElementById('draw-label'),
   drawCanvas: document.getElementById('draw-canvas'),
   statSpeed: document.getElementById('stat-speed'),
@@ -647,6 +648,15 @@ async function init() {
     dom.drawLabel.textContent = drawMode ? 'Đang bật' : 'Tắt';
     if (drawMode) {
       showToast('✏️', 'Đã bật bút vẽ đỏ! Giữ chuột để vẽ • Nhấn Delete để xóa nét', 'warn', 2.4);
+    }
+  });
+
+  dom.btnClearDraw.addEventListener('click', () => {
+    if (strokes.length > 0) {
+      strokes.length = 0;
+      currentStroke = null;
+      redrawStrokes();
+      showToast('🗑️', 'Đã xóa hết toàn bộ nét vẽ!', 'normal', 1.5);
     }
   });
 

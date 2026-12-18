@@ -169,6 +169,26 @@ body,
   background: rgba(51, 65, 85, 0.9);
 }
 
+.draw-row {
+  display: flex;
+  gap: 6px;
+}
+
+.draw-toggle-btn {
+  flex: 1;
+}
+
+.draw-clear-btn {
+  flex: 0 0 auto;
+  text-align: center;
+  padding: 7px 10px;
+}
+
+.draw-clear-btn:hover {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: rgba(239, 68, 68, 0.6);
+}
+
 /* Top Right Stats */
 .hud-top-right {
   top: 16px;
