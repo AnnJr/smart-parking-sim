@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mô phỏng 3D Nhà xe Thông minh - Quét thẻ nhanh &amp; Thủ công</title>
+    <script type="module" crossorigin src="./assets/index-mJ8gCdyM.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-nNeTigOY.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="sim-canvas"></canvas>
+      <canvas id="draw-canvas"></canvas>
+
+      <!-- Top-Left: Mode Switch & Controls -->
+      <div class="hud-panel hud-top-left">
+        <div class="hud-header">
+          <span class="badge-live">3D SIM</span>
+          <h1>Nhà Xe Thông Minh</h1>
+        </div>
+        <div class="mode-switcher">
+          <button id="btn-mode-smart" class="mode-btn active">
+            <span class="mode-title">Chế độ 1: Quét thẻ nhanh</span>
+            <span class="mode-sub">Mở làn Quét thẻ nhanh • Chặn làn Thủ công</span>
+          </button>
+          <button id="btn-mode-paper" class="mode-btn">
+            <span class="mode-title">Chế độ 2: Bảo vệ thủ công</span>
+            <span class="mode-sub">Nhân viên trực • Dừng xe kiểm tra vé</span>
+          </button>
+          <button id="btn-mode-compare" class="mode-btn">
+            <span class="mode-title">Chế độ 3: So sánh lúc vào</span>
+            <span class="mode-sub">10 xe Quét thẻ nhanh vs 10 xe Thủ công</span>
+          </button>
+          <button id="btn-mode-compare-exit" class="mode-btn">
+            <span class="mode-title">Chế độ 4: So sánh khi ra về</span>
+            <span class="mode-sub">10 xe ra cổng: Quét thẻ nhanh vs Thủ công</span>
+          </button>
+        </div>
+        <div class="quick-actions">
+          <button id="btn-camera" class="action-btn" title="Phím C">
+            📷 Camera: <strong id="cam-label">Góc nhìn thứ 3</strong> (C)
+          </button>
+          <button id="btn-reset" class="action-btn" title="Phím R">
+            ↺ Đặt lại xe (R)
+          </button>
+          <button id="btn-sound" class="action-btn" title="Bật/tắt âm thanh">
+            🔊 Âm thanh: <strong id="sound-label">Bật</strong>
+          </button>
+          <div class="draw-row">
+            <button id="btn-draw" class="action-btn draw-toggle-btn" title="Bật/tắt bút vẽ đỏ (Delete để xóa nét)">
+              ✏️ Bút vẽ: <strong id="draw-label">Tắt</strong>
+            </button>
+            <button id="btn-clear-draw" class="action-btn draw-clear-btn" title="Xóa hết toàn bộ nét đã vẽ">
+              🗑️ Xóa hết
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-Right: Telemetry & Congestion Metrics -->
+      <div class="hud-panel hud-top-right">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">TỐC ĐỘ XE</span>
+            <span class="stat-value"><span id="stat-speed">0</span> <small>km/h</small></span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TRẠNG THÁI THẺ</span>
+            <span id="stat-card" class="stat-pill ready">Sẵn sàng</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TG QUA TRẠM TB</span>
+            <span class="stat-value"><span id="stat-avg-time">0.0</span> <small>giây/xe</small></span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">XE ĐANG CHỜ</span>
+            <span class="stat-value"><span id="stat-waiting">0</span> <small>xe</small></span>
+          </div>
+        </div>
+        <div class="congestion-bar-wrap">
+          <div class="congestion-head">
+            <span>Mức độ tắc nghẽn</span>
+            <span id="congestion-text" class="cong-ok">Thông thoáng</span>
+          </div>
+          <div class="congestion-track">
+            <div id="congestion-fill" class="congestion-fill"></div>
+          </div>
+        </div>
+        <div class="throughput-row">
+          <span>Đã qua trạm: <strong id="stat-passed">0</strong> xe</span>
+          <span id="lane-hint">Trái: Quét thẻ nhanh • Giữa: Thủ công • Ngoài: EXIT</span>
+        </div>
+        <div class="mission-box">
+          <span class="mission-label">NHIỆM VỤ HIỆN TẠI</span>
+          <div id="mission-text" class="mission-text">1. Chạy qua trạm vào nhà xe</div>
+        </div>
+      </div>
+
+      <!-- Center-Top Toast / Interaction Prompt -->
+      <div id="toast-banner" class="toast-banner hidden">
+        <span id="toast-icon">📡</span>
+        <span id="toast-text">Đang quét thẻ...</span>
+      </div>
+
+      <!-- Paper Ticket Progress Bar (Mode 2) -->
+      <div id="ticket-progress-box" class="ticket-progress-box hidden">
+        <div class="tp-header">
+          <span>🎫 Đang nhận/kiểm tra vé giấy...</span>
+          <strong id="tp-time">Đang xử lý</strong>
+        </div>
+        <div class="tp-track">
+          <div id="tp-fill" class="tp-fill"></div>
+        </div>
+      </div>
+
+      <!-- Mode 3: Parallel Comparison HUD -->
+      <div id="compare-hud" class="hud-panel compare-hud hidden">
+        <div class="cmp-top">
+          <div class="cmp-title-wrap">
+            <span class="badge-cmp">SO SÁNH TRỰC TIẾP</span>
+            <h2>Quét thẻ nhanh vs Thủ công</h2>
+          </div>
+          <div class="cmp-clock-wrap">
+            <span>Thời gian:</span>
+            <strong id="cmp-clock">0.0s</strong>
+            <div class="speed-pills">
+              <button class="speed-btn active" data-speed="1">1x</button>
+              <button class="speed-btn" data-speed="2">2x</button>
+              <button class="speed-btn" data-speed="3">3x</button>
+              <button class="speed-btn" data-speed="5">5x</button>
+            </div>
+            <button id="btn-rerun-compare" class="action-btn cmp-rerun">↻ Chạy lại 10 xe</button>
+          </div>
+        </div>
+        <div class="cmp-cols">
+          <div class="cmp-col cmp-rfid">
+            <div class="cmp-col-head">⚡ LÀN 1: QUÉT THẺ NHANH</div>
+            <div class="cmp-metric"><span>Đã qua trạm:</span><strong id="cmp-rfid-passed">0 / 10 xe</strong></div>
+            <div class="cmp-metric"><span>Đang xếp hàng chờ:</span><strong id="cmp-rfid-wait">0 xe</strong></div>
+            <div class="cmp-metric"><span>Tổng TG hoàn thành:</span><strong id="cmp-rfid-done">Đang chạy...</strong></div>
+          </div>
+          <div class="cmp-col cmp-paper">
+            <div class="cmp-col-head">🎫 LÀN 2: THỦ CÔNG (BẢO VỆ)</div>
+            <div class="cmp-metric"><span>Đã qua trạm:</span><strong id="cmp-paper-passed">0 / 10 xe</strong></div>
+            <div class="cmp-metric"><span>Đang xếp hàng chờ:</span><strong id="cmp-paper-wait">0 xe</strong></div>
+            <div class="cmp-metric"><span>Tổng TG hoàn thành:</span><strong id="cmp-paper-done">Đang chạy...</strong></div>
+          </div>
+        </div>
+        <div id="cmp-conclusion" class="cmp-conclusion hidden"></div>
+      </div>
+
+      <!-- Bottom-Left: Keyboard Legend -->
+      <div class="hud-panel hud-bottom-left">
+        <div class="keys-row">
+          <span class="key-chip"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Lái xe</span>
+          <span class="key-chip"><kbd>E</kbd> Quét thẻ</span>
+          <span class="key-chip"><kbd>C</kbd> Đổi Camera</span>
+          <span class="key-chip"><kbd>Chuột</kbd> Xoay góc nhìn</span>
+          <span class="key-chip"><kbd>Delete</kbd> Xóa nét vẽ</span>
+        </div>
+      </div>
+
+      <!-- Loading Overlay -->
+      <div id="loading-overlay" class="loading-overlay">
+        <div class="loader-card">
+          <div class="spinner"></div>
+          <h2>Đang tải mô hình 3D từ Blender...</h2>
+          <p id="loading-progress">0%</p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
